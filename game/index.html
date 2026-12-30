@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Button Duel — 8-End Curling with Sweep Stamina and a Daily End</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>Button Duel</h1>
+    <p>8 ends &middot; 8 stones a side &middot; curl, sweep stamina &amp; a seeded Daily End</p>
+  </div>
+  <nav class="mode-switch" aria-label="Game mode">
+    <button id="modeMatch" type="button" aria-pressed="true">Match &middot; 8 ends</button>
+    <button id="modeDaily" type="button" aria-pressed="false">Daily End &middot; beat par</button>
+    <label class="level-label" for="aiLevel">Rival
+      <select id="aiLevel">
+        <option value="club">Club</option>
+        <option value="pro" selected>Pro</option>
+        <option value="elite">Elite</option>
+      </select>
+    </label>
+    <button id="soundToggle" type="button" aria-pressed="true">Sound on</button>
+    <button id="newGame" type="button">New game</button>
+  </nav>
+</header>
+
+<main class="layout">
+  <section class="rink-wrap" aria-label="Curling sheet, seen from above">
+    <canvas id="rink" width="660" height="700" aria-label="Top-down curling sheet. Drag to aim and set weight, release to throw, hold Space to sweep."></canvas>
+    <div class="rink-legend" aria-hidden="true">
+      <span><i class="pip you-pip"></i> You &middot; amber circle</span>
+      <span><i class="pip rival-pip"></i> Rival &middot; teal diamond</span>
+      <span>Brush trail = swept ice</span>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="Scoreboard and shot controls">
+    <section class="score-card" aria-label="End, hammer and score">
+      <div class="score-head">
+        <div><span class="kicker" id="endLabel">END 1 / 8</span><strong id="hammerLabel">Hammer: You</strong></div>
+        <div class="big-score" aria-label="Match score"><span id="scoreYou">0</span><span class="dash">–</span><span id="scoreRival">0</span></div>
+      </div>
+      <div class="teams-row">
+        <span><i class="pip you-pip"></i> YOU</span>
+        <span id="stonesYou" class="stone-pips" aria-label="Your stones remaining"></span>
+      </div>
+      <div class="teams-row">
+        <span><i class="pip rival-pip"></i> RIVAL</span>
+        <span id="stonesRival" class="stone-pips" aria-label="Rival stones remaining"></span>
+      </div>
+      <table class="ends-table" aria-label="Score by end">
+        <thead><tr id="endsHead"><th scope="col">End</th></tr></thead>
+        <tbody>
+          <tr id="endsYou"><th scope="row">You</th></tr>
+          <tr id="endsRival"><th scope="row">Rival</th></tr>
+        </tbody>
+      </table>
+      <p id="dailyPar" class="daily-par" hidden></p>
+    </section>
+
+    <p id="message" class="message" role="status" aria-live="polite">Your stone. Drag on the ice to aim — the dotted line is the unswept path.</p>
+
+    <section class="controls" aria-label="Shot controls">
+      <div class="control-row" role="group" aria-label="Curl direction">
+        <button id="turnLeft" type="button" aria-pressed="true">&#8630; In-turn<br><small>curls left</small></button>
+        <button id="turnRight" type="button" aria-pressed="false">Out-turn &#8631;<br><small>curls right</small></button>
+      </div>
+      <div class="control-row shot-calls" role="group" aria-label="Shot call presets">
+        <button type="button" data-call="guard">Guard</button>
+        <button type="button" data-call="draw" aria-pressed="true">Draw</button>
+        <button type="button" data-call="freeze">Freeze</button>
+        <button type="button" data-call="takeout">Takeout</button>
+      </div>
+      <div class="meter-block">
+        <div class="meter-label"><span>Weight</span><strong id="weightLabel">Draw weight</strong></div>
+        <div class="weight-meter" aria-hidden="true">
+          <div class="zone zone-guard">GUARD</div><div class="zone zone-draw">DRAW</div><div class="zone zone-takeout">TAKEOUT</div>
+          <div id="weightNeedle" class="needle"></div>
+        </div>
+        <div class="meter-label"><span>Sweep stamina</span><strong id="staminaLabel">100%</strong></div>
+        <div class="stamina-meter" aria-hidden="true"><div id="staminaFill"></div></div>
+      </div>
+      <button id="sweepButton" type="button" class="sweep-button">Hold to SWEEP &mdash; farther &amp; straighter</button>
+      <button id="throwButton" type="button" class="throw-button">Throw with keyboard aim (Space)</button>
+    </section>
+
+    <details class="help">
+      <summary>How to play &amp; the rules that count</summary>
+      <ul>
+        <li><strong>Drag</strong> on the ice: direction is your line, drag length is weight. Release to throw. The dotted preview is the <em>unswept</em> path — curl grows as the stone slows.</li>
+        <li><strong>Keyboard:</strong> &#8592;&#8594; line, &#8593;&#8595; weight, Q/E in-/out-turn, Space throw, then hold Space (or the SWEEP button) to sweep.</li>
+        <li><strong>Sweeping</strong> cuts friction and curl: the stone runs farther and straighter, but stamina drains and tired brushes do less.</li>
+        <li>Stones stopping short of the <strong>hog line</strong>, past the <strong>back line</strong>, or off the side are removed.</li>
+        <li>Only the team closest to the button scores — one point per stone nearer than the rival's best. The team that does not score takes the hammer; a blank end keeps it.</li>
+        <li><strong>Daily End:</strong> a date-seeded layout with guards already out, 4 stones a side, you hold hammer — beat the par score. Same layout for everyone that day; it is not a recreation of a famous shot.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+
+<div id="endOverlay" class="overlay" hidden>
+  <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+    <h2 id="overlayTitle">End complete</h2>
+    <p id="overlayText"></p>
+    <button id="overlayButton" type="button">Next end</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
